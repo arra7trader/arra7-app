@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { usePicaDevice } from '@/context/PicaDeviceContext';
 import { isAdminEmail, isAdminUser } from '@/lib/admin-access';
+import Forecast24hChart, { type Forecast24hPoint } from '@/components/xauusd/Forecast24hChart';
 import {
     BrainIcon,
     SignalIcon,
@@ -71,6 +72,7 @@ interface MarketInfo {
     source: string;
     timeframe: string;
     timestamp: string;
+    observedAt: string;
 }
 
 interface SessionInfo {
@@ -85,13 +87,11 @@ interface ModelMeta {
     biLstmUnits: number[];
     denseUnits: number[];
     totalParams: number;
-    accuracy: number;
-    trainedAt: string;
     lookback: number;
     inputFeatures: number;
     displayFeatures: number;
     epochs: number;
-    ensembleMethod?: string;
+    evaluationStatus: string;
 }
 
 interface FeatureMeta {
@@ -125,13 +125,6 @@ interface PredictionResponse {
     tradeSetup: TradeSetup;
     aiReasoning?: string[];
     recentCandles?: Candle[];
-    trackRecord?: {
-        winRate: number;
-        profitFactor: number;
-        totalSignals: number;
-        avgGainPips: number;
-        maxDrawdownPercent: number;
-    };
     features: Record<string, number>;
     featureNames: FeatureMeta[];
     taSignals?: TASignalSummary;
@@ -151,7 +144,7 @@ const TIMEFRAMES = [
     { value: '15m', label: 'M15 (Scalp)' },
     { value: '1h', label: 'H1 (Day Trade)' },
     { value: '4h', label: 'H4 (Swing)' },
-    { value: '1d', label: 'D1 (Macro)' },
+    { value: '1d', label: '24H (riset)' },
 ];
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -190,6 +183,17 @@ function playChime() {
     } catch {
         // AudioContext not allowed without gesture
     }
+}
+
+function formatForecastTimeWib(timestamp: number): string {
+    return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).format(new Date(timestamp * 1000));
 }
 
 type CardTab = 'ALL' | 'SIGNAL' | 'CHART' | 'SMC' | 'DEBATE' | 'FEATURES';
@@ -293,9 +297,13 @@ export default function XauusdNeuralLabPage() {
                     playChime();
                 }
             } else {
+                setData(null);
+                setLastUpdated(null);
                 setError(result.error || 'Prediction engine offline');
             }
         } catch {
+            setData(null);
+            setLastUpdated(null);
             setError('Gagal menghubungkan ke Neural Engine. Coba lagi.');
         } finally {
             setIsLoading(false);
@@ -305,7 +313,7 @@ export default function XauusdNeuralLabPage() {
     // Fetch multi-timeframe predictions
     const fetchMTF = useCallback(async () => {
         setMtfLoading(true);
-        const tfs = ['15m', '1h', '4h', '1d'];
+        const tfs = ['15m', '1h', '4h'];
         const results: Record<string, Prediction | null> = {};
         
         await Promise.all(tfs.map(async (tf) => {
@@ -328,10 +336,10 @@ export default function XauusdNeuralLabPage() {
 
     // Auto-refresh interval (for full access / simulation)
     useEffect(() => {
-        if (!autoRefresh) return;
+        if (!autoRefresh || selectedTimeframe === '1d') return;
         const interval = setInterval(() => fetchPrediction(), 60000);
         return () => clearInterval(interval);
-    }, [autoRefresh, fetchPrediction]);
+    }, [autoRefresh, fetchPrediction, selectedTimeframe]);
 
     // Initial load: Only fetch if user has verified key / full access
     useEffect(() => {
@@ -361,6 +369,31 @@ export default function XauusdNeuralLabPage() {
             totalScanned: values.length,
         };
     }, [mtfPredictions]);
+
+    const forecast24hPoints = useMemo<Forecast24hPoint[]>(() => {
+        const mc = data?.monteCarlo;
+        const market = data?.marketInfo;
+        const candles = data?.recentCandles || [];
+        if (selectedTimeframe !== '1h' || !mc || !market || market.timeframe !== '1h' || mc.stepIntervalMinutes !== 60 || market.price <= 0 || candles.length === 0) return [];
+
+        const rawTime = Number(candles[candles.length - 1]?.time);
+        const candleTime = rawTime > 1_000_000_000_000 ? rawTime / 1000 : rawTime;
+        const observedAt = Date.parse(market.observedAt) / 1000;
+        const startTime = Math.max(candleTime, Math.floor(observedAt));
+        const stepSeconds = Math.max(1, mc.stepIntervalMinutes || 60) * 60;
+        const paths = [mc.medianPath, mc.lower25Path, mc.upper75Path, mc.lower10Path, mc.upper90Path];
+        const finalStep = Math.min(24, ...paths.map((path) => path.length - 1));
+        if (!Number.isFinite(candleTime) || !Number.isFinite(observedAt) || finalStep !== 24) return [];
+
+        return Array.from({ length: finalStep + 1 }, (_, step) => ({
+            time: startTime + step * stepSeconds,
+            median: step === 0 ? market.price : mc.medianPath[step],
+            lower25: step === 0 ? market.price : mc.lower25Path[step],
+            upper75: step === 0 ? market.price : mc.upper75Path[step],
+            lower10: step === 0 ? market.price : mc.lower10Path[step],
+            upper90: step === 0 ? market.price : mc.upper90Path[step],
+        }));
+    }, [selectedTimeframe, data]);
 
     if (status === 'loading' || isCheckingMembership) {
         return (
@@ -503,7 +536,6 @@ export default function XauusdNeuralLabPage() {
     const intermarket = data?.intermarket;
     const earlyHarvest = data?.earlyHarvest;
     const debate = data?.neuralDebate;
-
     const dirColor = pred?.direction === 'BUY' ? 'text-emerald-700' : pred?.direction === 'SELL' ? 'text-rose-700' : 'text-amber-700';
     const dirBg = pred?.direction === 'BUY' ? 'bg-emerald-50/80 border-emerald-300' : pred?.direction === 'SELL' ? 'bg-rose-50/80 border-rose-300' : 'bg-amber-50/80 border-amber-300';
     const dirBadge = pred?.direction === 'BUY' ? 'bg-emerald-600 text-white' : pred?.direction === 'SELL' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white';
@@ -603,7 +635,7 @@ export default function XauusdNeuralLabPage() {
                                     </span>
                                 </div>
                                 <p className="text-xs sm:text-sm text-slate-500 font-sans mt-0.5">
-                                    XAU/USD Quantitative Neural Network • 22 Input Multi-Factor Indicators + 8 Indikator Teknikal
+                                    Bi-LSTM memakai 10 fitur candle; 22 fitur lain mendukung analisis dan confluence.
                                 </p>
                             </div>
                         </div>
@@ -662,7 +694,17 @@ export default function XauusdNeuralLabPage() {
                         {TIMEFRAMES.map(tf => (
                             <button
                                 key={tf.value}
-                                onClick={() => { setSelectedTimeframe(tf.value); fetchPrediction(tf.value); }}
+                                onClick={() => {
+                                    setSelectedTimeframe(tf.value);
+                                    if (tf.value === '1d') {
+                                        setData(null);
+                                        setError(null);
+                                        setLastUpdated(null);
+                                        setAutoRefresh(false);
+                                        return;
+                                    }
+                                    fetchPrediction(tf.value);
+                                }}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer font-sans ${
                                     selectedTimeframe === tf.value
                                         ? 'bg-blue-600 text-white shadow-xs'
@@ -679,7 +721,8 @@ export default function XauusdNeuralLabPage() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => fetchPrediction()}
-                        disabled={isLoading}
+                        disabled={isLoading || selectedTimeframe === '1d'}
+                        title={selectedTimeframe === '1d' ? 'Forecast 24 jam belum lolos validasi holdout.' : undefined}
                         className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-all shadow-sm shadow-blue-500/20 disabled:opacity-50 cursor-pointer flex items-center gap-2 font-sans"
                     >
                         {isLoading ? (
@@ -690,7 +733,7 @@ export default function XauusdNeuralLabPage() {
                         ) : (
                             <>
                                 <CrosshairIcon size="xs" className="text-white" />
-                                <span>Jalankan Neural Inference Live</span>
+                                <span>{selectedTimeframe === '1d' ? 'Forecast 24H belum tervalidasi' : 'Jalankan Neural Inference Live'}</span>
                             </>
                         )}
                     </motion.button>
@@ -752,6 +795,15 @@ export default function XauusdNeuralLabPage() {
                         </motion.div>
                     )}
                 </AnimatePresence>
+
+                {selectedTimeframe === '1d' && (
+                    <div role="status" className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-amber-950 text-sm">
+                        <p className="font-bold">Forecast 24 jam masih dalam riset</p>
+                        <p className="mt-1">
+                            Eksperimen tepat 300 epoch: validation log-loss 1,964 vs baseline 0,691; nilai validation terbaik 0,689 terjadi pada epoch 7. Holdout 391 sampel: akurasi argmax 46,0%, balanced accuracy 46,4%, log-loss 2,231 vs baseline 47,6% / 0,698. Ambang UP 0,395 memberi akurasi 47,3% / balanced 48,0%. Holdout sama dengan eksperimen sebelumnya, jadi ini perbandingan, bukan konfirmasi independen. Epoch 300 overfit; forecast 24H tetap nonaktif.
+                        </p>
+                    </div>
+                )}
 
                 {/* ═══════════════════════════════════════════════════════════ */}
                 {/* 4.5. NEURAL EARLY HARVEST & CAPITAL DEFENSE BANNER */}
@@ -890,7 +942,7 @@ export default function XauusdNeuralLabPage() {
                                                     Action Verdict
                                                 </span>
                                                 <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${dirBadge}`}>
-                                                    {pred.confidence.toFixed(0)}% Confidence
+                                                    Skor heuristik {pred.confidence.toFixed(0)}%
                                                 </span>
                                             </div>
 
@@ -904,13 +956,14 @@ export default function XauusdNeuralLabPage() {
                                                     {pred.direction}
                                                 </motion.div>
                                                 <p className="text-xs font-bold text-slate-600 mt-2 font-sans">
-                                                    Sinyal utama inferensi AI Bi-LSTM multi-factor XAU/USD
+                                                    Arah ensemble Bi-LSTM dan indikator XAU/USD; belum tervalidasi sebagai probabilitas akurasi.
                                                 </p>
                                             </div>
                                         </div>
 
-                                        {/* Probability Distribution Bar */}
+                                        {/* Heuristic Direction Score Distribution */}
                                         <div className="space-y-2.5 pt-4 border-t border-slate-200/80">
+                                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Bobot arah heuristik · bukan peluang menang</p>
                                             <div className="flex justify-between text-xs font-mono font-bold">
                                                 <span className="text-emerald-700">UP {(pred.probabilities.up * 100).toFixed(0)}%</span>
                                                 <span className="text-amber-700">NET {(pred.probabilities.neutral * 100).toFixed(0)}%</span>
@@ -920,17 +973,17 @@ export default function XauusdNeuralLabPage() {
                                                 <div
                                                     className="bg-emerald-500 transition-all duration-700"
                                                     style={{ width: `${pred.probabilities.up * 100}%` }}
-                                                    title="Up Probability"
+                                                    title="Up direction score"
                                                 />
                                                 <div
                                                     className="bg-amber-400 transition-all duration-700"
                                                     style={{ width: `${pred.probabilities.neutral * 100}%` }}
-                                                    title="Neutral Probability"
+                                                    title="Neutral direction score"
                                                 />
                                                 <div
                                                     className="bg-rose-500 transition-all duration-700"
                                                     style={{ width: `${pred.probabilities.down * 100}%` }}
-                                                    title="Down Probability"
+                                                    title="Down direction score"
                                                 />
                                             </div>
                                             {sess && (
@@ -1043,23 +1096,23 @@ export default function XauusdNeuralLabPage() {
                                         <div className="flex items-center gap-2">
                                             <span className="text-xl">📊</span>
                                             <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-                                                Visual Price Action &amp; Quantum Probability
+                                                Time Series &amp; Rentang Skenario
                                             </span>
                                         </div>
                                         <h3 className="text-base sm:text-lg font-black text-slate-900 font-['Space_Grotesk'] mt-0.5">
-                                            Proyeksi Candlestick &amp; Simulasi Monte Carlo 1,000 Paths
+                                            {selectedTimeframe === '1h' ? 'Simulasi Time Series 24 Jam · H1' : 'Candle Aktual & Simulasi Monte Carlo'}
                                         </h3>
                                     </div>
                                     {mc && (
                                         <span className="px-3 py-1 rounded-xl text-xs font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200 self-start sm:self-auto">
-                                            1,000 Iterasi Terverifikasi
+                                            Monte Carlo · 1.000 jalur simulasi
                                         </span>
                                     )}
                                 </div>
 
                                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                                     {/* Visual Candlestick & Target Overlay (7 cols) */}
-                                    <div className="lg:col-span-7 space-y-3">
+                                    <div className={`${selectedTimeframe === '1h' ? 'lg:col-span-12' : 'lg:col-span-7'} space-y-3`}>
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-bold text-slate-700 font-sans">
                                                 30 Candle Terakhir ({selectedTimeframe.toUpperCase()})
@@ -1072,7 +1125,61 @@ export default function XauusdNeuralLabPage() {
                                             )}
                                         </div>
 
-                                        {candles.length > 0 ? (
+                                        {selectedTimeframe === '1h' && forecast24hPoints.length > 1 ? (
+                                            <div className="space-y-4">
+                                                <div className="rounded-2xl overflow-hidden border border-slate-800 bg-[#09111f]">
+                                                    <Forecast24hChart
+                                                        candles={candles}
+                                                        points={forecast24hPoints}
+                                                        currentPrice={market?.price || 0}
+                                                    />
+                                                </div>
+                                                <div className="flex flex-wrap gap-x-4 gap-y-2 text-[10px] font-semibold text-slate-600">
+                                                    <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-500" />Candle aktual H1</span>
+                                                    <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 bg-cyan-400" />Median jalur simulasi</span>
+                                                    <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 border-t border-dashed border-sky-500" />Batas persentil 25–75</span>
+                                                    <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 border-t border-dotted border-slate-500" />Batas persentil 10–90</span>
+                                                </div>
+                                                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-4">
+                                                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1">
+                                                        <div>
+                                                            <h4 className="text-sm font-extrabold text-slate-900">Jadwal skenario per jam · WIB</h4>
+                                            <p className="text-[11px] text-slate-500 mt-1">Skenario memakai statistik candle dan bias H1 saat ini; panah membandingkan median jam ini dengan jam sebelumnya.</p>
+                                            {market?.observedAt && market.timestamp && (
+                                                <p className="text-[10px] text-slate-500 mt-1">
+                                                    Mulai {formatForecastTimeWib(Date.parse(market.observedAt) / 1000)} WIB · candle H1 terakhir {Math.max(0, Math.floor((Date.parse(market.observedAt) - Date.parse(market.timestamp)) / 60_000))} menit sebelum snapshot.
+                                                </p>
+                                            )}
+                                                        </div>
+                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-800 bg-cyan-50 border border-cyan-200 rounded-lg px-2 py-1 self-start sm:self-auto">
+                                                            Simulasi 24 jam · bukan model D1 tervalidasi
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
+                                                        {forecast24hPoints.slice(1).map((point, index) => {
+                                                            const previousMedian = forecast24hPoints[index]?.median ?? market?.price ?? point.median;
+                                                            const delta = point.median - previousMedian;
+                                                            const isFlat = Math.abs(delta) < 0.005;
+                                                            const directionLabel = isFlat ? 'Datar' : delta > 0 ? 'Median naik' : 'Median turun';
+                                                            const tone = isFlat ? 'text-slate-600 bg-slate-100' : delta > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50';
+                                                            return (
+                                                                <div key={point.time} className="rounded-xl border border-slate-200 bg-white p-3 min-w-0">
+                                                                    <p className="text-[10px] font-bold text-slate-500">{formatForecastTimeWib(point.time)}</p>
+                                                                    <p className={`mt-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${tone}`}>
+                                                                        <span aria-hidden="true">{isFlat ? '•' : delta > 0 ? '↑' : '↓'}</span>
+                                                                        {directionLabel}
+                                                                    </p>
+                                                                    <p className="mt-1.5 text-sm font-black font-mono text-slate-900">${point.median.toFixed(2)}</p>
+                                                                    <p className={`text-[10px] font-mono ${isFlat ? 'text-slate-500' : delta > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                                                        {delta > 0 ? '+' : ''}{delta.toFixed(2)} vs jam lalu
+                                                                    </p>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : candles.length > 0 ? (
                                             <div className="h-64 w-full rounded-2xl bg-slate-50 border border-slate-200/80 p-3 relative flex items-end justify-between gap-1 overflow-hidden">
                                                 {candles.map((c, i) => {
                                                     const minPrice = Math.min(...candles.map(x => x.low));
@@ -1137,16 +1244,16 @@ export default function XauusdNeuralLabPage() {
 
                                     {/* Monte Carlo Statistical Metrics (5 cols) */}
                                     {mc ? (
-                                        <div className="lg:col-span-5 flex flex-col justify-between space-y-3">
+                                        <div className={`${selectedTimeframe === '1h' ? 'lg:col-span-12 grid grid-cols-1 md:grid-cols-3 items-stretch' : 'lg:col-span-5 flex flex-col justify-between'} gap-3`}>
                                             <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200">
                                                 <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
-                                                    Peluang Capai TP1 Sebelum SL
+                                                    Jalur simulasi menyentuh TP1
                                                 </span>
                                                 <div className="flex items-baseline gap-2 mt-0.5">
                                                     <span className="text-3xl font-black font-mono text-emerald-700">
                                                         {mc.hitTp1Prob}%
                                                     </span>
-                                                    <span className="text-xs text-emerald-600 font-sans">Confidence Probabilitas</span>
+                                                    <span className="text-xs text-emerald-700 font-sans">Proporsi jalur simulasi</span>
                                                 </div>
                                                 <div className="w-full bg-emerald-200/70 h-2 rounded-full overflow-hidden mt-2">
                                                     <div className="bg-emerald-600 h-full rounded-full transition-all duration-700" style={{ width: `${mc.hitTp1Prob}%` }} />
@@ -1162,7 +1269,7 @@ export default function XauusdNeuralLabPage() {
                                                         ~{mc.expectedTimeToTargetMinutes} mnt
                                                     </p>
                                                     <span className="text-[11px] text-blue-600 font-sans">
-                                                        Median durasi ekspansi
+                                                        Rata-rata waktu pada jalur hit TP1
                                                     </span>
                                                 </div>
 
@@ -1174,13 +1281,13 @@ export default function XauusdNeuralLabPage() {
                                                         -{mc.maxExpectedAdversePips} p
                                                     </p>
                                                     <span className="text-[11px] text-amber-700 font-sans">
-                                                        Floating wajar sebelum rally
+                                                        Rata-rata adverse excursion simulasi
                                                     </span>
                                                 </div>
                                             </div>
 
                                             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] font-mono text-slate-600 flex items-center justify-between">
-                                                <span>Cone of Uncertainty (10th - 90th):</span>
+                                                <span>Rentang skenario P10–P90 · jam ke-24:</span>
                                                 <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
                                                     ${mc.lower10Path[mc.lower10Path.length - 1]?.toFixed(2)} → ${mc.upper90Path[mc.upper90Path.length - 1]?.toFixed(2)}
                                                 </span>
@@ -1745,14 +1852,15 @@ export default function XauusdNeuralLabPage() {
                                             <div className="grid grid-cols-4 gap-2">
                                                 {TIMEFRAMES.filter(t => ['15m', '1h', '4h', '1d'].includes(t.value)).map(tf => {
                                                     const mtfPred = mtfPredictions[tf.value];
-                                                    const mtfBg = mtfPred?.direction === 'BUY' ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                                    const mtfBg = tf.value === '1d' ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                                        : mtfPred?.direction === 'BUY' ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                                                         : mtfPred?.direction === 'SELL' ? 'bg-rose-50 border-rose-200 text-rose-700'
                                                         : 'bg-amber-50 border-amber-200 text-amber-700';
 
                                                     return (
                                                         <div key={tf.value} className={`rounded-xl border p-2 text-center ${mtfBg}`}>
                                                             <p className="text-[9px] uppercase font-bold tracking-wider text-slate-500">{tf.value.toUpperCase()}</p>
-                                                            <p className="text-xs font-black font-['Space_Grotesk']">{mtfPred?.direction || '—'}</p>
+                                                            <p className="text-xs font-black font-['Space_Grotesk']">{tf.value === '1d' ? 'RISET' : mtfPred?.direction || '—'}</p>
                                                         </div>
                                                     );
                                                 })}
@@ -1781,10 +1889,10 @@ export default function XauusdNeuralLabPage() {
                                             </span>
                                         </div>
                                         <h3 className="text-base sm:text-lg font-black text-slate-900 font-['Space_Grotesk'] mt-0.5">
-                                            22-Feature Neural Input Matrix &amp; Arsitektur Model Bi-LSTM
+                                            22 Fitur Analisis &amp; Model Bi-LSTM
                                         </h3>
                                         <p className="text-xs text-slate-500 font-sans mt-0.5">
-                                            Win Rate Backtest 91.4% • 234k Parameter • 6 Kategori Faktor Kuantitatif
+                                            22 fitur analisis pasar • {meta?.totalParams.toLocaleString() ?? '—'} parameter model
                                         </p>
                                     </div>
 
@@ -1853,21 +1961,21 @@ export default function XauusdNeuralLabPage() {
                                                 <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-4">
                                                     <div className="flex items-center justify-between">
                                                         <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 font-['Space_Grotesk']">
-                                                            Arsitektur &amp; Backtest Track Record
+                                                            Arsitektur &amp; Status Evaluasi
                                                         </h4>
-                                                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 font-sans">
-                                                            Verified Quantitative Model
+                                                        <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 font-sans">
+                                                            Belum tervalidasi holdout
                                                         </span>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                                                         <div className="p-3 bg-white rounded-xl border border-slate-200">
-                                                            <span className="text-slate-400 font-bold uppercase text-[10px]">Backtest Win Rate</span>
-                                                            <p className="text-base font-black font-mono text-emerald-700">91.4%</p>
+                                                            <span className="text-slate-400 font-bold uppercase text-[10px]">Akurasi Holdout</span>
+                                                            <p className="text-base font-black font-mono text-amber-700">Belum diukur</p>
                                                         </div>
                                                         <div className="p-3 bg-white rounded-xl border border-slate-200">
-                                                            <span className="text-slate-400 font-bold uppercase text-[10px]">Profit Factor</span>
-                                                            <p className="text-base font-black font-mono text-blue-700">2.45</p>
+                                                            <span className="text-slate-400 font-bold uppercase text-[10px]">Epoch Terpakai</span>
+                                                            <p className="text-base font-black font-mono text-slate-900">{meta.epochs}</p>
                                                         </div>
                                                         <div className="p-3 bg-white rounded-xl border border-slate-200">
                                                             <span className="text-slate-400 font-bold uppercase text-[10px]">Total Params</span>
@@ -1880,8 +1988,8 @@ export default function XauusdNeuralLabPage() {
                                                     </div>
 
                                                     <div className="pt-2 text-[11px] text-slate-500 border-t border-slate-200 flex flex-col sm:flex-row justify-between gap-1 font-mono">
-                                                        <span>Inference Pipeline: Bi-LSTM 3-Layer (128→64→32) + Dense Attention (64→3)</span>
-                                                        <span>Optimizer: Adam (lr=0.001) | Epochs: 200</span>
+                                                        <span>{meta.architecture} • {meta.inputFeatures} fitur model • {meta.displayFeatures} fitur tampilan</span>
+                                                        <span>{meta.evaluationStatus}</span>
                                                     </div>
                                                 </div>
                                             )}
@@ -1895,7 +2003,7 @@ export default function XauusdNeuralLabPage() {
                 )}
 
                 {/* Empty Initial State if Not Fetched */}
-                {!pred && !isLoading && !error && (
+                {!pred && !isLoading && !error && selectedTimeframe !== '1d' && (
                     <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
                         <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center mb-4 text-blue-600">
                             <BrainIcon size="lg" />

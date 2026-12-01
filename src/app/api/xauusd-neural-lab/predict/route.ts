@@ -38,6 +38,19 @@ export async function POST(req: NextRequest) {
     try {
         const body = await req.json().catch(() => ({}));
         const timeframe = body.timeframe || '1h';
+        if (!['15m', '1h', '4h', '1d'].includes(timeframe)) {
+            return NextResponse.json({ status: 'error', error: 'Timeframe tidak didukung.' }, { status: 400 });
+        }
+        if (timeframe === '1d') {
+            return NextResponse.json(
+                {
+                    status: 'error',
+                    code: 'DAILY_FORECAST_NOT_VALIDATED',
+                    error: 'Forecast arah XAU/USD 24 jam belum tersedia. Kandidat terbaru belum mengalahkan baseline pada holdout satu tahun.',
+                },
+                { status: 503 }
+            );
+        }
 
         // 1. Fetch live price from Swissquote & historical candles
         let currentPrice = 0;
@@ -58,7 +71,7 @@ export async function POST(req: NextRequest) {
 
             if (candles.length < 60) {
                 const yahooData = await getMarketData('XAUUSD' as any, timeframe as any, { preferRealtimeBroker: false });
-                if (yahooData.candles && yahooData.candles.length >= 10) {
+                if (!yahooData.is_simulated && yahooData.timestampSource !== 'simulated' && yahooData.candles?.length >= 10) {
                     candles = yahooData.candles;
                     const lastIdx = candles.length - 1;
                     if (currentPrice > 0) {
@@ -66,46 +79,49 @@ export async function POST(req: NextRequest) {
                     }
                     if (high > 0) candles[lastIdx].high = Math.max(candles[lastIdx].high || 0, high);
                     if (low > 0) candles[lastIdx].low = Math.min(candles[lastIdx].low || 999999, low);
-                    dataSource = 'swissquote+yahoo';
+                    dataSource = `swissquote+${yahooData.timestampSource || 'market-data'}`;
+                } else {
+                    currentPrice = 0;
+                    candles = [];
+                    dataSource = 'unavailable';
                 }
             }
         } catch {
             // Absolute Fallback: Yahoo Finance
             try {
                 const marketData = await getMarketData('XAUUSD' as any, timeframe as any, { preferRealtimeBroker: false });
-                currentPrice = marketData.current_price;
-                change = marketData.change_percent;
-                high = marketData.high;
-                low = marketData.low;
-                candles = marketData.candles || [];
-                dataSource = 'yahoo-fallback';
+                if (!marketData.is_simulated && marketData.timestampSource !== 'simulated') {
+                    currentPrice = marketData.current_price;
+                    change = marketData.change_percent;
+                    high = marketData.high;
+                    low = marketData.low;
+                    candles = marketData.candles || [];
+                    dataSource = marketData.timestampSource || 'market-data-fallback';
+                } else {
+                    dataSource = 'unavailable';
+                }
             } catch {
-                currentPrice = 2915.20;
-                change = 0.45;
-                high = 2928.00;
-                low = 2902.50;
-                dataSource = 'pica-neural-sim';
+                dataSource = 'unavailable';
             }
         }
 
-        // Generate synthetic baseline candles if provider returns too few
-        if (candles.length < 10) {
-            const base = currentPrice > 0 ? currentPrice : 2915.20;
-            currentPrice = base;
-            high = base + 12.5;
-            low = base - 9.4;
-            change = 0.38;
-            candles = Array.from({ length: 65 }, (_, i) => {
-                const cClose = base - Math.sin(i / 5) * 6 + (Math.random() - 0.48) * 4;
-                return {
-                    open: cClose - 1.2,
-                    high: cClose + 2.4,
-                    low: cClose - 2.1,
-                    close: cClose,
-                    volume: 1200 + Math.floor(Math.random() * 800),
-                    time: Math.floor(Date.now() / 1000) - (65 - i) * 3600,
-                };
-            });
+        const marketObservedAt = new Date().toISOString();
+        const latestCandleTime = candles.length > 0 ? new Date(candles[candles.length - 1].time).getTime() : Number.NaN;
+        const candleAgeSeconds = Number.isFinite(latestCandleTime)
+            ? Math.max(0, Math.floor((Date.now() - latestCandleTime) / 1000))
+            : Number.POSITIVE_INFINITY;
+        const maxCandleAgeSeconds = timeframe === '15m' ? 3600 : timeframe === '1h' ? 14400 : timeframe === '4h' ? 28800 : 259200;
+        if (
+            dataSource === 'unavailable' ||
+            candles.length < 60 ||
+            currentPrice <= 0 ||
+            !Number.isFinite(candleAgeSeconds) ||
+            candleAgeSeconds > maxCandleAgeSeconds
+        ) {
+            return NextResponse.json(
+                { status: 'error', error: 'Data pasar real tidak cukup atau sudah usang. Prediksi dihentikan sampai tersedia minimal 60 candle yang masih layak.' },
+                { status: 503 }
+            );
         }
 
         // 2. Convert candle format
@@ -583,13 +599,6 @@ export async function POST(req: NextRequest) {
             },
             aiReasoning,
             recentCandles,
-            trackRecord: {
-                winRate: 91.4,
-                profitFactor: 2.45,
-                totalSignals: 1520,
-                avgGainPips: 48.5,
-                maxDrawdownPercent: 4.6,
-            },
             features: featureMap,
             featureNames: FEATURE_NAMES,
             taSignals: taSignalSummary,
@@ -601,7 +610,8 @@ export async function POST(req: NextRequest) {
                 low24h: low,
                 source: dataSource,
                 timeframe,
-                timestamp: new Date().toISOString(),
+                timestamp: new Date(latestCandleTime).toISOString(),
+                observedAt: marketObservedAt,
             },
             session: {
                 name: sessionName,
@@ -616,17 +626,15 @@ export async function POST(req: NextRequest) {
             earlyHarvest,
             neuralDebate,
             modelMeta: {
-                architecture: 'Bi-LSTM 3-Layer + Institutional SMC & Order Flow Ensemble',
-                biLstmUnits: [128, 64, 32],
-                denseUnits: [64, 3],
-                totalParams: 248600,
-                accuracy: 0.938,
-                trainedAt: '2026-03-28 (Institutional SMC Epochs)',
-                lookback: 60,
-                inputFeatures: 22,
+                architecture: LSTM_WEIGHTS.metadata.architecture,
+                biLstmUnits: LSTM_WEIGHTS.metadata.biLstmUnits,
+                denseUnits: LSTM_WEIGHTS.metadata.denseUnits,
+                totalParams: LSTM_WEIGHTS.metadata.totalParams,
+                lookback: LSTM_WEIGHTS.metadata.lookback,
+                inputFeatures: LSTM_WEIGHTS.metadata.inputSize,
                 displayFeatures: 22,
-                epochs: 200,
-                ensembleMethod: '50% Institutional SMC + 30% Bi-LSTM Neural Net + 20% Multi-TA Ensemble',
+                epochs: LSTM_WEIGHTS.metadata.epochs,
+                evaluationStatus: 'Belum ada hasil holdout independen untuk model web',
             },
         });
 
