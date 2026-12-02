@@ -121,7 +121,7 @@ export default function Home() {
             </div>
           </motion.div>
 
-          {/* Menu Tombol Aplikasi (8 Fitur Lengkap) */}
+          {/* Menu Tombol Aplikasi (9 Fitur Lengkap) */}
           <div className="w-full">
             <AppGrid />
           </div>

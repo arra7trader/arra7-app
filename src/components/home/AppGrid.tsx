@@ -107,6 +107,17 @@ export default function AppGrid() {
             href: '/analisa-market',
             color: 'bg-blue-50 border-blue-200',
         },
+        {
+            id: 'crypto-hunter',
+            label: 'Crypto Hunter',
+            sublabel: 'Token scanner multi-chain',
+            badge: 'FULL ACCESS',
+            badgeColor: 'bg-emerald-600 text-white',
+            icon: <CryptoHunterIcon size="lg" className="text-emerald-600" />,
+            href: '/crypto-hunter',
+            color: 'bg-emerald-50 border-emerald-200',
+            highlight: true,
+        },
     ];
 
     return (
@@ -117,9 +128,13 @@ export default function AppGrid() {
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="w-full max-w-5xl mx-auto mt-6"
             >
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-2.5 sm:gap-3 p-4 sm:p-5 bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60">
-                    {apps.map((app) => (
-                        <Link key={app.id} href={app.href} className="group">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 p-4 sm:p-5 bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60">
+                    {apps.map((app, index) => (
+                        <Link
+                            key={app.id}
+                            href={app.href}
+                            className={`group ${index === 5 ? 'lg:col-start-2' : ''} ${index === apps.length - 1 ? 'col-span-2 justify-self-center w-1/2 sm:col-span-1 sm:w-auto' : ''}`}
+                        >
                             <motion.div
                                 whileHover={{ scale: 1.03, y: -2 }}
                                 whileTap={{ scale: 0.97 }}
