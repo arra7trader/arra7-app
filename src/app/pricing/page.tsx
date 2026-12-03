@@ -98,19 +98,19 @@ const PRICING_PLANS = [
     {
         id: 'ALL_BUNDLE_24H',
         name: 'All-Access Titanium Bundle (Promo 24 Jam → Lifetime)',
-        description: 'Penawaran terbatas hanya 24 jam! Sekali bayar Rp 99.000 untuk akses LIFETIME SELAMANYA ke seluruh produk & tools premium di website ARRA 7 / PICA.',
+        description: 'Penawaran terbatas hanya 24 jam! Sekali bayar Rp 99.000 untuk akses LIFETIME SELAMANYA ke 10 produk & tools unggulan website ARRA 7 / PICA (tidak termasuk EA PICA Neural Gold & Crypto Hunter).',
         theme: 'slate',
         features: [
             { text: 'PICA Neural Lab & Analisa Market AI (Lifetime Unlimited)', included: true, highlight: true },
             { text: 'PICA Indicator Maker (100 Modul PineScript & MT5)', included: true, highlight: true },
             { text: 'PICA EA Maker MT5 (100 Modul + Backtest Engine)', included: true, highlight: true },
-            { text: 'EA PICA Neural Gold M1 & M5 (.ex5 + ONNX + Presets)', included: true, highlight: true },
             { text: 'ARRA Cronos Forecast & ARRA GROK 6-Agent Terminal', included: true, highlight: true },
-            { text: 'Crypto Hunter Multi-Chain Scanner & DOM ARRA', included: true, highlight: true },
+            { text: 'DOM ARRA & Whale Radar + Analisa Saham IDX', included: true, highlight: true },
             { text: 'Kursus Digital Fibo Kyoko (3 Video HD + MT5 + TV)', included: true, highlight: false },
-            { text: 'HERMES AI Mentor 24/7, Trade Doctor, & Bonus TELEBOT', included: true, highlight: false },
+            { text: 'HERMES AI Mentor 24/7, Trade Doctor & Bonus TELEBOT', included: true, highlight: false },
+            { text: 'EA PICA Neural Gold & Crypto Hunter (Dijual Terpisah)', included: false, highlight: false },
         ],
-        cta: 'Ambil Bundle All Produk Lifetime (Rp 99.000)',
+        cta: 'Ambil Bundle Lifetime (Rp 99.000)',
         popular: true,
     },
     {
@@ -535,20 +535,20 @@ export default function PricingPage() {
                             {/* Hero Copy (SF Pro Apple Aesthetic) */}
                             <div className="max-w-3xl mb-8">
                                 <h2 className="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F] mb-3.5">
-                                    Satu kartu. Semua produk.
+                                    Satu kartu. 10 produk unggulan.
                                     <span className="block text-[#6E6E73] font-medium">
                                         Rp 99.000 untuk akses Lifetime.
                                     </span>
                                 </h2>
                                 <p className="text-sm sm:text-base text-[#424245] leading-relaxed">
-                                    Kesempatan bundling <strong>hanya 24 jam</strong>. Cukup sekali bayar <strong>Rp 99.000</strong>, Anda langsung memiliki 1 kunci lisensi untuk membuka <strong>seluruh produk &amp; tools di website ini selamanya (Lifetime)</strong> — tanpa iuran bulanan lagi.
+                                    Kesempatan bundling <strong>hanya 24 jam</strong>. Cukup sekali bayar <strong>Rp 99.000</strong>, Anda langsung memiliki 1 kunci lisensi untuk mengakses <strong>10 produk &amp; desk premium website selamanya (Lifetime)</strong> tanpa iuran bulanan <span className="text-[#6E6E73]">(tidak termasuk EA PICA Neural Gold &amp; Crypto Hunter)</span>.
                                 </p>
                             </div>
 
                             {/* Apple Wallet-Style Bento Grid of Included Products */}
                             <div className="mb-8">
                                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E6E73] mb-3.5">
-                                    Seluruh Ekosistem Yang Langsung Aktif Selamanya (12 Produk &amp; Desk)
+                                    Isi Paket Yang Langsung Aktif Selamanya (10 Produk &amp; Desk)
                                 </p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                                     {[
@@ -556,14 +556,12 @@ export default function PricingPage() {
                                         { title: 'Analisa Market & Saham IDX', desc: 'Forex, Gold, Crypto & Saham Unlimited' },
                                         { title: 'PICA Indicator Maker', desc: '100 Modul PineScript v5 & MT5' },
                                         { title: 'PICA EA Maker MT5', desc: '100 Modul Robot + Backtest Engine' },
-                                        { title: 'EA PICA Neural Gold M1 & M5', desc: 'Download .ex5, ONNX & 4 Preset .set' },
-                                        { title: 'ARRA Cronos & ARRA GROK', desc: 'Forecast Engine & 6-Agent Terminal' },
-                                        { title: 'Crypto Hunter', desc: 'Multi-Chain Scanner & Risk Check' },
+                                        { title: 'ARRA Cronos Forecast', desc: 'Quant Forecast Engine Multi-Market' },
+                                        { title: 'ARRA GROK Terminal', desc: '6-Agent Autonomous Desk' },
                                         { title: 'DOM ARRA & Whale Radar', desc: 'Order Flow & Volume Profile Heatmap' },
                                         { title: 'Kursus Digital Fibo Kyoko', desc: '3 Video HD + MT5 .ex5 + TV Script' },
                                         { title: 'HERMES AI Mentor 24/7', desc: 'Private Trading Coach & Sizing' },
-                                        { title: 'Trade Doctor & Sentiment', desc: 'Audit Jurnal & Sniffer Sentimen' },
-                                        { title: 'Bonus Video TELEBOT & VVIP', desc: 'Companion AI & Gold Heatmap' },
+                                        { title: 'Trade Doctor & Sentiment', desc: 'Audit Jurnal, Sniffer & Bonus TELEBOT' },
                                     ].map((item) => (
                                         <div
                                             key={item.title}
@@ -579,6 +577,9 @@ export default function PricingPage() {
                                         </div>
                                     ))}
                                 </div>
+                                <p className="text-[11px] text-[#6E6E73] mt-3">
+                                    * Tidak termasuk: <strong>EA PICA Neural Gold</strong> &amp; <strong>Crypto Hunter</strong> (tersedia pada paket terpisah).
+                                </p>
                             </div>
 
                             {/* Bottom Price & Apple-Style Action Bar */}

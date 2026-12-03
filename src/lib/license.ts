@@ -601,6 +601,20 @@ export async function verifyEALicense(code: string): Promise<{
 
   const row = keyResult.rows[0];
   const tier = String(row.tier || 'EA_GOLD');
+  const notes = String(row.notes || '');
+
+  // Bundling 99K (ALL_BUNDLE_24H / PICA-ALL99-) excludes EA PICA Neural Gold
+  if (
+    cleanCode.startsWith('PICA-ALL99-') ||
+    cleanCode.startsWith('PICA-ALL24-') ||
+    notes.includes('[ALL_BUNDLE_24H]')
+  ) {
+    return {
+      valid: false,
+      message: 'Paket Bundling 99K tidak termasuk EA PICA Neural Gold. Silakan beli lisensi EA PICA Neural Gold secara terpisah.',
+    };
+  }
+
   const durationDays = Number(row.duration_days) || 0;
   let expiresAt = row.expires_at ? String(row.expires_at) : undefined;
 

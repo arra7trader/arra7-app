@@ -74,34 +74,34 @@ const PRODUCT_PRESETS: Record<ProductType, ProductPreset> = {
     priceDisplay: 'Rp 99.000 (Lifetime • Promo 24 Jam)',
     tagColor: 'bg-slate-100 text-slate-900 border-slate-300',
     borderActive: 'border-slate-900 ring-2 ring-slate-900/15 bg-slate-50',
-    description: 'Promo terbatas 24 jam: 1 Kunci Lisensi membuka SELURUH produk & tools di website (Neural Lab, Indicator Maker, EA Maker, EA PICA Neural Gold, ARRA Cronos & GROK, Crypto Hunter, Kursus Fibo Kyoko, HERMES Mentor, DOM ARRA, Analisa Market & Saham, Trade Doctor, Bonus TELEBOT) untuk akses LIFETIME SELAMANYA.',
+    description: 'Promo terbatas 24 jam: 1 Kunci Lisensi membuka 10 produk & tools unggulan website (Neural Lab, Indicator Maker, EA Maker, ARRA Cronos & GROK, Kursus Fibo Kyoko, HERMES Mentor, DOM ARRA, Analisa Market & Saham, Trade Doctor, Bonus TELEBOT) untuk akses LIFETIME SELAMANYA. Tanpa EA PICA Neural Gold & Crypto Hunter.',
     tier: 'VVIP',
     codePrefix: 'ALL99',
     durations: [{ label: 'Lifetime Selamanya (Promo 24 Jam)', days: 9999, price: 'Rp 99.000' }],
     notePrefix: '[ALL_BUNDLE_24H]',
     generateText: (code, buyerName, _) => {
       const greeting = buyerName ? `Halo Kak ${buyerName}!` : 'Halo Kak!';
-      return `${greeting} Terima kasih, pembayaran Paket Bundling All Produk Lifetime — Promo 24 Jam (Rp 99.000) telah kami verifikasi. ✅
+      return `${greeting} Terima kasih, pembayaran Paket Bundling 99K Lifetime — Promo 24 Jam (Rp 99.000) telah kami verifikasi. ✅
 
-Berikut Kunci Lisensi All-Access Lifetime Anda:
+Berikut Kunci Lisensi Lifetime Anda:
 🔑 Kode Lisensi: ${code}
 💎 Masa Aktif: Lifetime (Selamanya / Tanpa Iuran Bulanan)
-🚀 Akses: SELURUH PRODUK WEBSITE PICA / ARRA 7
+🚀 Paket: Bundling 10 Produk Unggulan Website ARRA 7 / PICA
 
-Semua yang Langsung Terbuka Selamanya:
+Isi Paket yang Langsung Terbuka Selamanya:
 ✅ PICA Neural Lab, Analisa Market & Saham IDX (Unlimited)
 ✅ PICA Indicator Maker & PICA EA Maker MT5 (100 Modul)
-✅ EA PICA Neural Gold M1 & M5 (Download .ex5 + ONNX + Presets)
-✅ ARRA Cronos & ARRA GROK 6-Agent Terminal
-✅ Crypto Hunter, DOM ARRA & Whale Radar
+✅ ARRA Cronos Forecast & ARRA GROK 6-Agent Terminal
+✅ DOM ARRA & Whale Radar
 ✅ Kursus Digital Fibo Kyoko (3 Video HD + MT5 + TV)
 ✅ HERMES AI Mentor, Trade Doctor, Sentiment & Bonus TELEBOT
+*(Catatan: Tidak termasuk EA PICA Neural Gold & Crypto Hunter)*
 
 Cara Aktivasi (1x Klik Buka Semua):
 1. Buka https://pica.my.id
 2. Klik tombol "Aktivasi Kode" di pojok kanan atas
 3. Tempel kode di atas (${code}) lalu klik Aktifkan
-4. Seluruh halaman, EA Maker, Indicator Maker, & download EA Gold langsung terbuka selamanya!
+4. Seluruh produk di atas termasuk EA Maker & Indicator Maker langsung terbuka selamanya!
 
 Butuh bantuan? Hubungi admin di Telegram @arra7trader. Selamat trading & salam cuan konsisten! 🚀`;
     },

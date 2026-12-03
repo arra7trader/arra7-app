@@ -139,7 +139,7 @@ function TransferContent() {
         `Paket: ${plan.name} (${plan.durationLabel})`,
         `Nominal: ${plan.priceDisplay}`,
         requiresTelegramUsername ? `Username Telegram: @${normalizedTelegramUsername}` : null,
-        plan.id === 'ALL_BUNDLE_24H' ? '💳 Paket Bundling All Produk Lifetime — Promo 24 Jam (Rp 99.000): 1 Kunci Lisensi membuka seluruh produk di website (Neural Lab, Indicator Maker, EA Maker, EA PICA Neural Gold, ARRA Cronos & GROK, Crypto Hunter, Kursus Fibo Kyoko, HERMES Mentor, DOM ARRA, Analisa Market & Saham, Trade Doctor, & Bonus TELEBOT) dengan akses LIFETIME SELAMANYA.' : null,
+        plan.id === 'ALL_BUNDLE_24H' ? '💳 Paket Bundling 99K Lifetime — Promo 24 Jam (Rp 99.000): 1 Kunci Lisensi membuka 10 produk website (Neural Lab, Analisa Market & Saham, Indicator Maker, EA Maker, ARRA Cronos & GROK, DOM ARRA, Kursus Fibo Kyoko, HERMES Mentor, Trade Doctor, & Bonus TELEBOT) dengan akses LIFETIME SELAMANYA (tanpa EA PICA Neural Gold & Crypto Hunter).' : null,
         plan.id === 'ALL_ACCESS' ? '★ Paket Promo Flash Sale 2 Hari: Akses Lifetime 4 Produk Inti Platform (PICA Neural Lab, Kursus Masterclass Fibo Kyoko + MT5/TradingView, DOM ARRA, dan Analisis Market)' : null,
         plan.id === 'TELEBOT' ? `Bonus member: akun PRO website 1 bulan + video eksklusif di ${telebotBonusPageUrl}` : null,
         plan.id === 'FIBO_KYOKO' ? 'Mohon kirimkan Kode Lisensi aktivasi Kursus Fibo Kyoko saya.' : null,
@@ -239,14 +239,15 @@ function TransferContent() {
                     {plan.id === 'ALL_BUNDLE_24H' && (
                         <div className="bg-gradient-to-r from-slate-900/5 via-slate-500/5 to-emerald-500/10 border border-slate-300/60 rounded-2xl p-4 mb-6 text-left">
                             <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-2 flex items-center gap-1.5">
-                                <span>💳</span> AKSES LIFETIME SELAMANYA SEMUA PRODUK (PROMO 24 JAM):
+                                <span>💳</span> AKSES LIFETIME SELAMANYA (PROMO 24 JAM):
                             </p>
                             <ul className="text-xs text-[var(--text-secondary)] space-y-1.5">
                                 <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>PICA Neural Lab &amp; Analisa Market/Saham:</strong> Unlimited Selamanya</span></li>
                                 <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>Indicator Maker &amp; EA Maker MT5:</strong> 100 Modul PineScript &amp; .mq5 + Backtest</span></li>
-                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>EA PICA Neural Gold M1 &amp; M5:</strong> Download .ex5, ONNX &amp; 4 Preset .set</span></li>
-                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>ARRA Cronos, ARRA GROK &amp; Crypto Hunter:</strong> Multi-market &amp; token scanner</span></li>
-                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>Fibo Kyoko, HERMES Mentor, DOM ARRA, Trade Doctor &amp; Bonus TELEBOT</strong></span></li>
+                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>ARRA Cronos, ARRA GROK &amp; DOM ARRA:</strong> Forecast, 6-Agent Terminal &amp; Whale Radar</span></li>
+                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>Kursus Fibo Kyoko:</strong> 3 Video HD + Indikator MT5 (.ex5) + Pine Script v6</span></li>
+                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>HERMES AI Mentor, Trade Doctor, Sentiment &amp; Bonus TELEBOT</strong></span></li>
+                                <li className="flex items-start gap-1.5 text-[var(--text-muted)]"><span className="text-rose-400 font-bold shrink-0">✕</span><span>Tidak termasuk EA PICA Neural Gold &amp; Crypto Hunter</span></li>
                             </ul>
                         </div>
                     )}

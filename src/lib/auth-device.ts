@@ -52,6 +52,7 @@ export async function resolveUserOrDevice(
     // Check device tier from database if deviceId exists
     let deviceTier: 'BASIC' | 'PRO' | 'VVIP' = 'BASIC';
     let tierExpiresAt: string | null = null;
+    let activeLicenseCode: string | null = null;
     if (deviceId) {
         try {
             const devStatus = await getDeviceStatus(deviceId);
@@ -63,6 +64,7 @@ export async function resolveUserOrDevice(
                     deviceTier = 'PRO';
                 }
                 tierExpiresAt = devStatus.tierExpiresAt || null;
+                activeLicenseCode = devStatus.activeLicenseCode || null;
             }
         } catch (err) {
             console.warn('[resolveUserOrDevice] Device status check error:', err);
@@ -91,8 +93,12 @@ export async function resolveUserOrDevice(
                 finalMembership = 'PRO';
             }
 
-            // If user has full access on their device, sync to users table with matching expiration
-            if (finalMembership === 'VVIP' && userMemUpper !== 'VVIP') {
+            // If user has full access on their device (excluding limited 99K bundle), sync to users table with matching expiration
+            const isLimitedBundle99k = Boolean(
+                activeLicenseCode &&
+                (activeLicenseCode.toUpperCase().startsWith('PICA-ALL99-') || activeLicenseCode.toUpperCase().startsWith('PICA-ALL24-'))
+            );
+            if (finalMembership === 'VVIP' && userMemUpper !== 'VVIP' && !isLimitedBundle99k) {
                 const turso = getTursoClient();
                 if (turso) {
                     await turso.execute({

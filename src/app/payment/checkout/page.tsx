@@ -22,10 +22,10 @@ function PaymentCheckoutContent() {
         if (planId === 'ALL_BUNDLE_24H' || planId === 'all-bundle-24h') {
             return {
                 id: 'ALL_BUNDLE_24H',
-                name: 'Bundling All Produk Lifetime (Promo 24 Jam)',
+                name: 'Bundling 99K Lifetime (Promo 24 Jam)',
                 price: 99000,
                 priceFormatted: 'Rp 99.000',
-                description: 'Penawaran terbatas 24 jam: 1 Kunci Lisensi membuka seluruh produk di website ARRA 7 / PICA untuk akses Lifetime selamanya.',
+                description: 'Penawaran terbatas 24 jam: 1 Kunci Lisensi membuka 10 produk unggulan website ARRA 7 / PICA untuk akses Lifetime selamanya (tanpa EA PICA Neural Gold & Crypto Hunter).',
                 color: 'from-slate-700 via-slate-800 to-slate-900'
             };
         } else if (planId === 'ALL_ACCESS') {

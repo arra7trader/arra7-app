@@ -17,7 +17,7 @@ import {
 
 export default function CryptoHunterPage() {
     const { data: session, status } = useSession();
-    const { isVvip: isDeviceVvip, openActivation, tier: deviceTier, isLoading: isDeviceLoading } = usePicaDevice();
+    const { isVvip: isDeviceVvip, openActivation, tier: deviceTier, activeLicenseCode, isLoading: isDeviceLoading } = usePicaDevice();
 
     const [isCheckingMembership, setIsCheckingMembership] = useState(true);
     const [isDbFullAccess, setIsDbFullAccess] = useState(false);
@@ -29,19 +29,26 @@ export default function CryptoHunterPage() {
     const FULL_ACCESS_TIERS = ['VVIP', 'LIFETIME', 'ALL_ACCESS', 'FULL_ACCESS', 'PROMO_125K', 'ADMIN'];
     const sessionTier = String((session?.user as any)?.tier || (session?.user as any)?.membership || '').toUpperCase();
     const cleanDeviceTier = String(deviceTier || '').toUpperCase();
+    const upperLicenseCode = String(activeLicenseCode || '').toUpperCase();
+    const isBundle99kOnly = !isAdmin && (upperLicenseCode.startsWith('PICA-ALL99-') || upperLicenseCode.startsWith('PICA-ALL24-'));
 
-    // Full access if user is Admin OR has verified device license (125k/VVIP) OR session tier OR DB quota
+    // Full access if user is Admin OR has verified device license (125k/VVIP, excluding 99K bundle) OR session tier OR DB quota
     const isFullAccess = Boolean(
         isAdmin ||
-        isDeviceVvip ||
-        FULL_ACCESS_TIERS.includes(cleanDeviceTier) ||
-        isDbFullAccess ||
-        FULL_ACCESS_TIERS.includes(sessionTier)
+        FULL_ACCESS_TIERS.includes(sessionTier) ||
+        (!isBundle99kOnly && (isDeviceVvip || FULL_ACCESS_TIERS.includes(cleanDeviceTier))) ||
+        isDbFullAccess
     );
 
     useEffect(() => {
-        if (isAdmin || isDeviceVvip || FULL_ACCESS_TIERS.includes(cleanDeviceTier)) {
+        if (isAdmin || FULL_ACCESS_TIERS.includes(sessionTier) || (!isBundle99kOnly && (isDeviceVvip || FULL_ACCESS_TIERS.includes(cleanDeviceTier)))) {
             setIsDbFullAccess(true);
+            setIsCheckingMembership(false);
+            return;
+        }
+
+        if (isBundle99kOnly) {
+            setIsDbFullAccess(false);
             setIsCheckingMembership(false);
             return;
         }
@@ -66,7 +73,7 @@ export default function CryptoHunterPage() {
         } else if (status === 'unauthenticated') {
             setIsCheckingMembership(false);
         }
-    }, [status, isAdmin, isDeviceVvip, cleanDeviceTier]);
+    }, [status, isAdmin, isDeviceVvip, cleanDeviceTier, sessionTier, isBundle99kOnly]);
 
     // Loading State
     if (isCheckingMembership || isDeviceLoading) {
@@ -114,6 +121,11 @@ export default function CryptoHunterPage() {
                             <p className="text-sm text-slate-300 leading-relaxed font-sans max-w-md mx-auto">
                                 Radar pencari crypto potensial ini eksklusif untuk pemilik <strong className="text-amber-400">Paket Full Access Rp 125.000</strong> (Promo Lifetime) atau member <strong className="text-emerald-400">VVIP</strong> resmi.
                             </p>
+                            {isBundle99kOnly && (
+                                <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3.5 py-2 max-w-md mx-auto">
+                                    Catatan: Kode <strong>Bundling 99K</strong> Anda tidak termasuk akses Crypto Hunter. Silakan upgrade ke Paket Full Access 125K / VVIP untuk membuka fitur ini.
+                                </p>
+                            )}
                         </div>
 
                         {/* 5 OG Features Preview in Locked Portal */}

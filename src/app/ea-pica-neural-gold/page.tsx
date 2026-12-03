@@ -28,7 +28,9 @@ export default function EAPicaNeuralGoldPage() {
             !isExpired &&
             activeLicenseCode &&
             activeLicenseCode !== 'ADMIN-SESSION' &&
-            activeLicenseCode !== 'MASTER-ADMIN-PASSKEY'
+            activeLicenseCode !== 'MASTER-ADMIN-PASSKEY' &&
+            !activeLicenseCode.toUpperCase().startsWith('PICA-ALL99-') &&
+            !activeLicenseCode.toUpperCase().startsWith('PICA-ALL24-')
         ) {
             setInputKey(activeLicenseCode);
             verifyKey(activeLicenseCode, true);
