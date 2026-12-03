@@ -1,6 +1,7 @@
 import { hasAnyAIProviderConfigured } from '@/lib/ai-provider';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { resolveUserOrDevice } from '@/lib/auth-device';
 import { NextResponse } from 'next/server';
 
 // Allow streaming responses up to 30 seconds
@@ -9,8 +10,9 @@ export const maxDuration = 30;
 export async function POST(req: Request) {
     try {
         const session = await getServerSession(authOptions);
-        const userEmail = session?.user?.email || 'unknown';
-        const userTier = session?.user?.tier || 'GUEST';
+        const resolved = await resolveUserOrDevice(req);
+        const userEmail = session?.user?.email || resolved.email || resolved.userId || 'unknown';
+        const userTier = resolved.isFullAccess ? 'VVIP' : (session?.user?.tier || resolved.membership || 'GUEST');
 
         // Strict VVIP Check
         console.log(`[VVIP Chat] User: ${userEmail} | Tier: ${userTier}`);

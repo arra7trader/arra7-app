@@ -19,7 +19,16 @@ function PaymentCheckoutContent() {
     };
 
     const plan = useMemo(() => {
-        if (planId === 'ALL_ACCESS') {
+        if (planId === 'ALL_BUNDLE_24H' || planId === 'all-bundle-24h') {
+            return {
+                id: 'ALL_BUNDLE_24H',
+                name: 'Bundling All Produk Website (24 Jam Full Access)',
+                price: 99000,
+                priceFormatted: 'Rp 99.000',
+                description: '1 Kunci Lisensi membuka seluruh produk di website ARRA 7 / PICA selama 24 jam penuh.',
+                color: 'from-emerald-500 via-cyan-500 to-blue-600'
+            };
+        } else if (planId === 'ALL_ACCESS') {
             return {
                 id: 'ALL_ACCESS',
                 name: 'Semua Produk Lifetime (Flash Sale 2 Hari)',
@@ -96,7 +105,7 @@ function PaymentCheckoutContent() {
                 >
                     <div className="text-center mb-6">
                         <div className={`inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-3 bg-gradient-to-br ${plan.color} text-2xl`}>
-                            {planId === 'ARRA_CRONOS' || planId === 'arra-cronos' ? '⚡' : planId === 'ALL_ACCESS' ? '👑' : planId === 'PRO' ? '🚀' : '👑'}
+                            {planId === 'ARRA_CRONOS' || planId === 'arra-cronos' || planId === 'ALL_BUNDLE_24H' || planId === 'all-bundle-24h' ? '⚡' : planId === 'ALL_ACCESS' ? '👑' : planId === 'PRO' ? '🚀' : '👑'}
                         </div>
                         <h1 className="text-2xl font-bold text-[var(--text-primary)]">
                             Upgrade ke <span className="gradient-text">{plan.name}</span>

@@ -70,11 +70,21 @@ export async function isLicenseAuthorized(licenseCode?: string): Promise<{ valid
         });
         if (mainKeyRes.rows.length > 0) {
           const row = mainKeyRes.rows[0];
+          const durationDays = Number(row.duration_days) || 0;
           if (row.expires_at) {
             const exp = new Date(String(row.expires_at)).getTime();
             if (Date.now() > exp) {
               return { valid: false, reason: 'Masa aktif lisensi telah berakhir.', isAdmin: false };
             }
+          } else if (durationDays > 0 && durationDays < 9999) {
+            const newExpiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+            await turso.execute({
+              sql: `UPDATE license_keys
+                    SET activated_at = COALESCE(activated_at, CURRENT_TIMESTAMP),
+                        expires_at = ?
+                    WHERE UPPER(code) = ? AND expires_at IS NULL`,
+              args: [newExpiresAt, clean]
+            }).catch(() => {});
           }
           return { valid: true, isAdmin: false };
         }

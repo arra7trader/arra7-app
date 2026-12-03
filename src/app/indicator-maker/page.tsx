@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { usePicaDevice } from '@/context/PicaDeviceContext';
 import { INSTITUTIONAL_TECHNIQUES, getTechniquesByCategory } from '@/lib/indicator-maker/catalog';
 import { PlatformTarget, TechniqueCategory, TechniqueModule } from '@/lib/indicator-maker/types';
 import {
@@ -31,7 +32,20 @@ export default function IndicatorMakerPage() {
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformTarget>('tradingview');
   const [selectedTechniqueIds, setSelectedTechniqueIds] = useState<string[]>(['smc_ob', 'smc_fvg', 'tr_triple_ema', 'ex_atr_sl']);
   const [customName, setCustomName] = useState('PICA_Institutional_Sniper');
+  const { activeLicenseCode, isExpired } = usePicaDevice();
   const [licenseKey, setLicenseKey] = useState('');
+
+  useEffect(() => {
+    if (
+      !licenseKey &&
+      !isExpired &&
+      activeLicenseCode &&
+      activeLicenseCode !== 'ADMIN-SESSION' &&
+      activeLicenseCode !== 'MASTER-ADMIN-PASSKEY'
+    ) {
+      setLicenseKey(activeLicenseCode);
+    }
+  }, [activeLicenseCode, isExpired, licenseKey]);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   

@@ -16,9 +16,9 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { tier = 'VVIP', durationDays = 30, count = 1, notes } = body;
+    const { tier = 'VVIP', durationDays = 30, count = 1, notes, codePrefix } = body;
 
-    const allowedTiers = ['PRO', 'VVIP', 'EA_GOLD', 'BUNDLE', 'EA_MAKER', 'INDICATOR_MAKER', 'HERMES'];
+    const allowedTiers = ['PRO', 'VVIP', 'EA_GOLD', 'BUNDLE', 'EA_MAKER', 'INDICATOR_MAKER', 'HERMES', 'ALL_BUNDLE_24H'];
     const validTier = allowedTiers.includes(tier) ? tier : (tier ? String(tier).toUpperCase() : 'VVIP');
     const validDays = Number(durationDays) || 30;
     const validCount = Math.min(Math.max(Number(count) || 1, 1), 50);
@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
       durationDays: validDays,
       count: validCount,
       notes: notes || undefined,
+      codePrefix: codePrefix ? String(codePrefix) : undefined,
     });
 
     return NextResponse.json({

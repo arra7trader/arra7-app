@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { usePicaDevice } from '@/context/PicaDeviceContext';
 import { EA_MODULES, getEAModulesByStyle } from '@/lib/ea-maker/catalog';
 import { EAStyle, EAPair, RiskModel } from '@/lib/ea-maker/types';
 import { simulateEABacktest } from '@/lib/ea-maker/backtest-simulator';
@@ -31,7 +32,20 @@ export default function EAMakerPage() {
     'smc_liq_sweep'
   ]);
   const [customName, setCustomName] = useState('PICA_Neural_Sniper_EA');
+  const { activeLicenseCode, isExpired } = usePicaDevice();
   const [licenseKey, setLicenseKey] = useState('');
+
+  useEffect(() => {
+    if (
+      !licenseKey &&
+      !isExpired &&
+      activeLicenseCode &&
+      activeLicenseCode !== 'ADMIN-SESSION' &&
+      activeLicenseCode !== 'MASTER-ADMIN-PASSKEY'
+    ) {
+      setLicenseKey(activeLicenseCode);
+    }
+  }, [activeLicenseCode, isExpired, licenseKey]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterByStyle, setFilterByStyle] = useState(false);

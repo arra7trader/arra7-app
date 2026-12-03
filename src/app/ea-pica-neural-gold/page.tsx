@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { usePicaDevice } from '@/context/PicaDeviceContext';
 import { SparklesIcon, BoltIcon, CheckIcon, KeyIcon, CrownIcon, RobotIcon, TrendUpIcon } from '@/components/PremiumIcons';
 
 export default function EAPicaNeuralGoldPage() {
+    const { activeLicenseCode, isExpired } = usePicaDevice();
     const [inputKey, setInputKey] = useState('');
     const [licenseKey, setLicenseKey] = useState('');
     const [isUnlocked, setIsUnlocked] = useState(false);
@@ -14,14 +16,24 @@ export default function EAPicaNeuralGoldPage() {
     const [successMsg, setSuccessMsg] = useState('');
     const [activeTab, setActiveTab] = useState<'download' | 'guide' | 'specs'>('download');
 
-    // Auto load key from localStorage if saved
+    // Auto load key from localStorage or active device license if saved
     useEffect(() => {
         const savedKey = localStorage.getItem('pica_ea_license_key');
         if (savedKey) {
             setInputKey(savedKey);
             verifyKey(savedKey, true);
+            return;
         }
-    }, []);
+        if (
+            !isExpired &&
+            activeLicenseCode &&
+            activeLicenseCode !== 'ADMIN-SESSION' &&
+            activeLicenseCode !== 'MASTER-ADMIN-PASSKEY'
+        ) {
+            setInputKey(activeLicenseCode);
+            verifyKey(activeLicenseCode, true);
+        }
+    }, [activeLicenseCode, isExpired]);
 
     const verifyKey = async (codeToVerify: string, isSilent = false) => {
         const cleanCode = codeToVerify.trim();

@@ -49,7 +49,7 @@ export interface DeviceUser {
   totalVisits: number;
 }
 
-type ProductType = 'MAKER_BUNDLE' | 'EA_MAKER' | 'INDICATOR_MAKER' | 'EA_PICA_GOLD' | 'HERMES_MENTOR' | 'ALL_ACCESS' | 'FIBO_KYOKO' | 'TELEBOT' | 'VVIP' | 'PRO' | 'CUSTOM';
+type ProductType = 'ALL_BUNDLE_24H' | 'MAKER_BUNDLE' | 'EA_MAKER' | 'INDICATOR_MAKER' | 'EA_PICA_GOLD' | 'HERMES_MENTOR' | 'ALL_ACCESS' | 'FIBO_KYOKO' | 'TELEBOT' | 'VVIP' | 'PRO' | 'CUSTOM';
 
 interface ProductPreset {
   id: ProductType;
@@ -60,12 +60,52 @@ interface ProductPreset {
   borderActive: string;
   description: string;
   tier: 'PRO' | 'VVIP' | 'EA_GOLD' | string;
+  codePrefix?: string;
   durations: { label: string; days: number; price?: string }[];
   notePrefix: string;
   generateText: (code: string, buyerName: string, durationLabel: string) => string;
 }
 
 const PRODUCT_PRESETS: Record<ProductType, ProductPreset> = {
+  ALL_BUNDLE_24H: {
+    id: 'ALL_BUNDLE_24H',
+    title: 'Bundling All Produk 24 Jam (Rp 99K)',
+    badge: '⏱️ ALL PRODUK 24J (99K)',
+    priceDisplay: 'Rp 99.000 (24 Jam Full Access)',
+    tagColor: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+    borderActive: 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/40',
+    description: '1 Kunci Lisensi membuka SELURUH produk & tools di website (Neural Lab, Indicator Maker, EA Maker, EA PICA Neural Gold, ARRA Cronos & GROK, Crypto Hunter, Kursus Fibo Kyoko, HERMES Mentor, DOM ARRA, Analisa Market & Saham, Trade Doctor, Bonus TELEBOT) selama 24 jam penuh.',
+    tier: 'VVIP',
+    codePrefix: 'ALL24',
+    durations: [{ label: '24 Jam Full Access (1 Hari)', days: 1, price: 'Rp 99.000' }],
+    notePrefix: '[ALL_BUNDLE_24H]',
+    generateText: (code, buyerName, _) => {
+      const greeting = buyerName ? `Halo Kak ${buyerName}!` : 'Halo Kak!';
+      return `${greeting} Terima kasih, pembayaran Paket Bundling All Produk 24 Jam (Rp 99.000) telah kami verifikasi. ✅
+
+Berikut Kunci Lisensi All-Access 24 Jam Anda:
+🔑 Kode Lisensi: ${code}
+⏱️ Masa Aktif: 24 Jam Penuh (1x aktivasi perangkat)
+💎 Akses: SELURUH PRODUK WEBSITE PICA / ARRA 7
+
+Semua yang Langsung Terbuka:
+✅ PICA Neural Lab, Analisa Market & Saham (Unlimited)
+✅ PICA Indicator Maker & PICA EA Maker MT5 (100 Modul)
+✅ EA PICA Neural Gold M1 & M5 (Download .ex5 + ONNX + Presets)
+✅ ARRA Cronos & ARRA GROK 6-Agent Terminal
+✅ Crypto Hunter, DOM ARRA & Whale Radar
+✅ Kursus Digital Fibo Kyoko (3 Video HD + MT5 + TV)
+✅ HERMES AI Mentor, Trade Doctor, Sentiment & Bonus TELEBOT
+
+Cara Aktivasi (1x Klik Buka Semua):
+1. Buka https://pica.my.id
+2. Klik tombol "Aktivasi Kode" di pojok kanan atas
+3. Tempel kode di atas (${code}) lalu klik Aktifkan
+4. Seluruh halaman, EA Maker, Indicator Maker, & download EA Gold langsung terbuka selama 24 jam!
+
+Butuh bantuan? Hubungi admin di Telegram @arra7trader. Selamat trading & salam cuan konsisten! 🚀`;
+    },
+  },
   MAKER_BUNDLE: {
     id: 'MAKER_BUNDLE',
     title: 'PICA Quant Builder Bundle (2-in-1 Suite)',
@@ -392,7 +432,7 @@ export default function LicenseKeyManager() {
   const [loading, setLoading] = useState(true);
 
   // Active Product Selection for 1-Click Activation
-  const [selectedProduct, setSelectedProduct] = useState<ProductType>('ALL_ACCESS');
+  const [selectedProduct, setSelectedProduct] = useState<ProductType>('ALL_BUNDLE_24H');
   const [selectedDurationIndex, setSelectedDurationIndex] = useState<number>(0);
   const [buyerName, setBuyerName] = useState<string>('');
   const [buyerPhone, setBuyerPhone] = useState<string>('');
@@ -541,6 +581,7 @@ Semua fitur langsung aktif di laptop Kakak! Selamat trading dan salam cuan konsi
           durationDays: durationDaysToUse,
           count: genCount,
           notes: noteToUse,
+          codePrefix: selectedProduct === 'CUSTOM' ? undefined : currentPreset.codePrefix,
         }),
       });
 
@@ -598,9 +639,11 @@ Semua fitur langsung aktif di laptop Kakak! Selamat trading dan salam cuan konsi
     window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
-  // Helper to parse product from note
-  const getProductFromNote = (note?: string): ProductType => {
+  // Helper to parse product from note or code
+  const getProductFromNote = (note?: string, code?: string): ProductType => {
+    if (code && code.toUpperCase().startsWith('PICA-ALL24-')) return 'ALL_BUNDLE_24H';
     if (!note) return 'CUSTOM';
+    if (note.includes('[ALL_BUNDLE_24H]') || note.toLowerCase().includes('all_bundle_24h') || note.toLowerCase().includes('all produk 24')) return 'ALL_BUNDLE_24H';
     if (note.includes('[MAKER_BUNDLE]') || note.toLowerCase().includes('maker_bundle') || note.toLowerCase().includes('bundle')) return 'MAKER_BUNDLE';
     if (note.includes('[EA_MAKER]') || note.toLowerCase().includes('ea_maker') || note.toLowerCase().includes('ea maker')) return 'EA_MAKER';
     if (note.includes('[INDICATOR_MAKER]') || note.toLowerCase().includes('indicator_maker') || note.toLowerCase().includes('indicator maker')) return 'INDICATOR_MAKER';
@@ -619,7 +662,7 @@ Semua fitur langsung aktif di laptop Kakak! Selamat trading dan salam cuan konsi
     if (filterStatus === 'AVAILABLE' && k.isUsed) return false;
     if (filterStatus === 'USED' && !k.isUsed) return false;
     if (filterProduct !== 'ALL') {
-      const prod = getProductFromNote(k.notes);
+      const prod = getProductFromNote(k.notes, k.code);
       if (prod !== filterProduct) return false;
     }
     if (searchKeyword.trim()) {
@@ -1036,6 +1079,14 @@ Semua fitur langsung aktif di laptop Kakak! Selamat trading dan salam cuan konsi
                   Semua Produk
                 </button>
                 <button
+                  onClick={() => setFilterProduct('ALL_BUNDLE_24H')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    filterProduct === 'ALL_BUNDLE_24H' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  }`}
+                >
+                  ⏱️ All Produk 24J (99K)
+                </button>
+                <button
                   onClick={() => setFilterProduct('MAKER_BUNDLE')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
                     filterProduct === 'MAKER_BUNDLE' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -1196,9 +1247,9 @@ Semua fitur langsung aktif di laptop Kakak! Selamat trading dan salam cuan konsi
                     </tr>
                   ) : (
                     filteredKeys.map((k) => {
-                      const detectedProd = getProductFromNote(k.notes);
+                      const detectedProd = getProductFromNote(k.notes, k.code);
                       const preset = PRODUCT_PRESETS[detectedProd];
-                      const durationLabel = k.durationDays >= 999 ? 'Lifetime' : `${k.durationDays} Hari`;
+                      const durationLabel = k.durationDays >= 999 ? 'Lifetime' : k.durationDays === 1 ? '24 Jam (1 Hari)' : `${k.durationDays} Hari`;
 
                       return (
                         <tr key={k.code} className="hover:bg-slate-50/60 transition-colors">

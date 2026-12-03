@@ -8,6 +8,9 @@ import Link from 'next/link';
 import { CheckIcon, XIcon, SparklesIcon, StarSolidIcon, BoltIcon, CrownIcon, RobotIcon, GemIcon, TrendUpIcon, IndicatorMakerIcon, EaMakerIcon } from '@/components/PremiumIcons';
 
 const DURATION_OPTIONS: Record<string, Array<{ duration: string; days: number; label: string; price: string; originalPrice?: string | null; savingsText?: string; promoSlots?: number; period?: string }>> = {
+    ALL_BUNDLE_24H: [
+        { duration: '24hours', days: 1, label: '24 Jam Full Access', price: 'Rp 99.000', originalPrice: 'Rp 1.999.000', savingsText: 'Hemat 95% • Semua Produk Web', period: '/ 24 jam nonstop' },
+    ],
     ALL_ACCESS: [
         { duration: 'lifetime', days: 0, label: 'Lifetime Selamanya', price: 'Rp 125.000', originalPrice: 'Rp 1.499.000', savingsText: 'Hemat Rp 1.374.000 • Diskon 90%', promoSlots: 100, period: '/ sekali bayar' },
     ],
@@ -55,6 +58,8 @@ const DURATION_OPTIONS: Record<string, Array<{ duration: string; days: number; l
 
 function PlanIcon({ planId }: { planId: string }) {
     switch (planId) {
+        case 'ALL_BUNDLE_24H':
+            return <CrownIcon size="lg" className="text-rose-600" />;
         case 'MAKER_BUNDLE':
             return (
                 <div className="flex items-center -space-x-1">
@@ -90,6 +95,24 @@ function PlanIcon({ planId }: { planId: string }) {
 }
 
 const PRICING_PLANS = [
+    {
+        id: 'ALL_BUNDLE_24H',
+        name: 'Bundling All Produk (24 Jam Full Access)',
+        description: '1 Kunci Lisensi membuka SELURUH produk & tools premium di website ARRA 7 / PICA selama 24 jam penuh tanpa batas. Cocok untuk uji coba menyeluruh, racik EA & Indikator, dan trading seharian!',
+        theme: 'amber',
+        features: [
+            { text: 'PICA Neural Lab & Analisa Market AI (Unlimited 24 Jam)', included: true, highlight: true },
+            { text: 'PICA Indicator Maker (100 Modul PineScript & MT5)', included: true, highlight: true },
+            { text: 'PICA EA Maker MT5 (100 Modul + Backtest Engine)', included: true, highlight: true },
+            { text: 'EA PICA Neural Gold M1 & M5 (.ex5 + ONNX + Presets)', included: true, highlight: true },
+            { text: 'ARRA Cronos Forecast & ARRA GROK 6-Agent Terminal', included: true, highlight: true },
+            { text: 'Crypto Hunter Multi-Chain Scanner & DOM ARRA', included: true, highlight: true },
+            { text: 'Kursus Digital Fibo Kyoko (3 Video HD + MT5 + TV)', included: true, highlight: false },
+            { text: 'HERMES AI Mentor 24/7, Trade Doctor, & Bonus TELEBOT', included: true, highlight: false },
+        ],
+        cta: 'Ambil Bundling All Produk 24 Jam (Rp 99.000)',
+        popular: true,
+    },
     {
         id: 'BASIC',
         name: 'Basic',
@@ -340,11 +363,13 @@ export default function PricingPage() {
             durationOverride ||
             (planId === 'TELEBOT_MONTHLY'
                 ? '1month'
-                : selectedDuration[planId] || (
-                    planId === 'TELEBOT_LIFETIME' || planId === 'FIBO_KYOKO' || planId === 'ALL_ACCESS' || planId === 'ARRA_CRONOS' || planId === 'HERMES_MENTOR' || planId === 'EA_PICA_GOLD' || planId === 'INDICATOR_MAKER' || planId === 'MAKER_BUNDLE' || planId === 'EA_MAKER'
-                        ? 'lifetime'
-                        : '1month'
-                ));
+                : planId === 'ALL_BUNDLE_24H'
+                    ? '24hours'
+                    : selectedDuration[planId] || (
+                        planId === 'TELEBOT_LIFETIME' || planId === 'FIBO_KYOKO' || planId === 'ALL_ACCESS' || planId === 'ARRA_CRONOS' || planId === 'HERMES_MENTOR' || planId === 'EA_PICA_GOLD' || planId === 'INDICATOR_MAKER' || planId === 'MAKER_BUNDLE' || planId === 'EA_MAKER'
+                            ? 'lifetime'
+                            : '1month'
+                    ));
         setIsProcessing(planId);
         const durationOption = DURATION_OPTIONS[catalogPlanId]?.find(d => d.duration === duration);
         const days = durationOption?.days ?? (duration === 'lifetime' ? 0 : 30);
@@ -364,11 +389,13 @@ export default function PricingPage() {
         const duration =
             planId === 'TELEBOT_MONTHLY'
                 ? '1month'
-                : selectedDuration[planId] || (
-                    planId === 'TELEBOT_LIFETIME' || planId === 'FIBO_KYOKO' || planId === 'ALL_ACCESS' || planId === 'ARRA_CRONOS' || planId === 'HERMES_MENTOR' || planId === 'EA_PICA_GOLD' || planId === 'INDICATOR_MAKER' || planId === 'MAKER_BUNDLE' || planId === 'EA_MAKER'
-                        ? 'lifetime'
-                        : '1month'
-                );
+                : planId === 'ALL_BUNDLE_24H'
+                    ? '24hours'
+                    : selectedDuration[planId] || (
+                        planId === 'TELEBOT_LIFETIME' || planId === 'FIBO_KYOKO' || planId === 'ALL_ACCESS' || planId === 'ARRA_CRONOS' || planId === 'HERMES_MENTOR' || planId === 'EA_PICA_GOLD' || planId === 'INDICATOR_MAKER' || planId === 'MAKER_BUNDLE' || planId === 'EA_MAKER'
+                            ? 'lifetime'
+                            : '1month'
+                    );
         const option = DURATION_OPTIONS[catalogPlanId]?.find(d => d.duration === duration);
 
         if (!option) {
@@ -418,6 +445,86 @@ export default function PricingPage() {
 
             {/* Pricing Section */}
             <section className="px-4 max-w-5xl mx-auto mb-24 flex flex-col gap-10">
+                {/* Spotlight 24H All-Product Pass Card (99K) */}
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.45 }}
+                    className="relative overflow-hidden rounded-3xl p-1 bg-gradient-to-r from-emerald-500 via-blue-600 to-rose-500 shadow-2xl"
+                >
+                    <div className="bg-slate-950 text-white rounded-[22px] p-6 sm:p-10">
+                        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs shadow-md uppercase tracking-wider">
+                                <span>⚡</span>
+                                <span>PAKET SPESIAL: BUNDLING ALL PRODUK WEBSITE</span>
+                            </div>
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold">
+                                <span>⏱️</span>
+                                <span>Full Akses 24 Jam Nonstop • 1 Kunci Buka Semua</span>
+                            </div>
+                        </div>
+
+                        <div className="mb-7">
+                            <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
+                                Cukup <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300">Rp 99.000 / 24 Jam</span> — Buka SEMUA Produk ARRA 7!
+                            </h2>
+                            <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
+                                Ingin mencoba dan memakai seluruh produk premium di website ini sekaligus selama 24 jam penuh? Dengan 1 Kode Lisensi Bundling 24 Jam, Anda langsung mendapatkan akses VVIP ke semua tools AI, EA Maker, Indicator Maker, EA Neural Gold, Crypto Hunter, Cronos &amp; GROK, Kursus Fibo Kyoko, hingga HERMES Mentor.
+                            </p>
+                        </div>
+
+                        <div className="mb-8 bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-800">
+                            <p className="text-xs font-extrabold text-emerald-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                                <span>SELURUH PRODUK YANG BISA DIAKSES (24 JAM PENUH):</span>
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-200">
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>PICA Neural Lab &amp; Analisa Market</strong><br /><span className="text-[11px] text-slate-400">Forex, Gold, &amp; Saham IDX Unlimited</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>PICA Indicator Maker</strong><br /><span className="text-[11px] text-slate-400">100 Modul PineScript v5 &amp; MT5</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>PICA EA Maker MT5</strong><br /><span className="text-[11px] text-slate-400">100 Modul Robot + Backtest Engine</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>EA PICA Neural Gold M1 &amp; M5</strong><br /><span className="text-[11px] text-slate-400">Download .ex5, ONNX &amp; 4 Preset .set</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>ARRA Cronos &amp; ARRA GROK</strong><br /><span className="text-[11px] text-slate-400">Forecast Engine &amp; 6-Agent Terminal</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>Crypto Hunter &amp; DOM ARRA</strong><br /><span className="text-[11px] text-slate-400">Token Scanner &amp; Whale Order Flow</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>Kursus Fibo Kyoko</strong><br /><span className="text-[11px] text-slate-400">3 Video HD + MT5 .ex5 + TV Script</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>HERMES AI Mentor 24/7</strong><br /><span className="text-[11px] text-slate-400">Personal Trading Coach &amp; Journal</span></div>
+                                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">✅ <strong>Trade Doctor, Sentiment &amp; TELEBOT Bonus</strong><br /><span className="text-[11px] text-slate-400">Semua fitur VVIP desk terbuka</span></div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-2 border-t border-slate-800">
+                            <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                    <span className="text-slate-400 line-through text-base font-semibold">Rp 1.999.000</span>
+                                    <span className="text-xs font-extrabold text-emerald-950 bg-emerald-300 px-2.5 py-0.5 rounded-full">
+                                        ALL PRODUK • 24 JAM
+                                    </span>
+                                </div>
+                                <div className="flex items-baseline gap-2">
+                                    <span className="text-4xl sm:text-5xl font-black text-white tracking-tight">Rp 99.000</span>
+                                    <span className="text-sm font-semibold text-slate-400">/ 24 jam akses penuh</span>
+                                </div>
+                                <p className="text-xs text-emerald-300 font-semibold mt-1">
+                                    🔑 1 Kode Lisensi langsung membuka semua halaman &amp; download di website selama 24 jam!
+                                </p>
+                            </div>
+
+                            <div className="w-full sm:w-auto">
+                                <button
+                                    onClick={() => handleSubscribe('ALL_BUNDLE_24H', '24hours')}
+                                    disabled={isProcessing === 'ALL_BUNDLE_24H'}
+                                    className="w-full sm:w-auto px-8 py-4 rounded-2xl font-extrabold text-base text-slate-950 bg-gradient-to-r from-emerald-400 via-cyan-300 to-amber-300 hover:opacity-95 shadow-lg shadow-emerald-500/25 transition-all transform active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                                >
+                                    <span>Ambil Bundling All Produk 24 Jam (Rp 99.000)</span>
+                                    <span className="text-xl">&rarr;</span>
+                                </button>
+                                <p className="text-[11px] text-center text-slate-400 mt-2">
+                                    Bank BCA: <strong className="text-slate-200">1392698188</strong> a.n. Arland Pratama Muldiawan
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </motion.div>
+
                 {/* Spotlight Flash Sale 2 Hari Card (All-Access Lifetime) */}
                 <motion.div
                     initial={{ opacity: 0, scale: 0.98 }}

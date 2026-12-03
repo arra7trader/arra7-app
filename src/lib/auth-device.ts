@@ -91,13 +91,13 @@ export async function resolveUserOrDevice(
                 finalMembership = 'PRO';
             }
 
-            // If user has full access on their device, sync to users table
+            // If user has full access on their device, sync to users table with matching expiration
             if (finalMembership === 'VVIP' && userMemUpper !== 'VVIP') {
                 const turso = getTursoClient();
                 if (turso) {
                     await turso.execute({
-                        sql: "UPDATE users SET membership = 'VVIP' WHERE id = ?",
-                        args: [session.user.id],
+                        sql: "UPDATE users SET membership = 'VVIP', membership_expires = ? WHERE id = ?",
+                        args: [tierExpiresAt, session.user.id],
                     }).catch(() => {});
                 }
             }

@@ -9,6 +9,7 @@ export interface PicaDeviceState {
   deviceId: string;
   tier: 'BASIC' | 'PRO' | 'VVIP';
   tierExpiresAt: string | null;
+  activeLicenseCode: string | null;
   daysLeft: number;
   isExpired: boolean;
   isLoading: boolean;
@@ -52,6 +53,7 @@ export function PicaDeviceProvider({ children }: { children: ReactNode }) {
   const [deviceId, setDeviceId] = useState<string>('');
   const [tier, setTier] = useState<'BASIC' | 'PRO' | 'VVIP'>('BASIC');
   const [tierExpiresAt, setTierExpiresAt] = useState<string | null>(null);
+  const [activeLicenseCode, setActiveLicenseCode] = useState<string | null>(null);
   const [daysLeft, setDaysLeft] = useState<number>(0);
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -68,6 +70,7 @@ export function PicaDeviceProvider({ children }: { children: ReactNode }) {
       if (json.status === 'success' && json.data) {
         setTier(json.data.tier || 'BASIC');
         setTierExpiresAt(json.data.tierExpiresAt || null);
+        setActiveLicenseCode(json.data.activeLicenseCode || null);
         setDaysLeft(json.data.daysLeft || 0);
         setIsExpired(json.data.isExpired || false);
       }
@@ -156,6 +159,7 @@ export function PicaDeviceProvider({ children }: { children: ReactNode }) {
     deviceId,
     tier: effectiveTier,
     tierExpiresAt: isAdmin ? '2099-12-31T23:59:59.000Z' : tierExpiresAt,
+    activeLicenseCode: isAdmin ? 'PICA-ADMIN' : activeLicenseCode,
     daysLeft: effectiveDaysLeft,
     isExpired: effectiveIsExpired,
     isLoading,

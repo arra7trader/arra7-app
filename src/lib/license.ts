@@ -103,10 +103,11 @@ export async function ensureLicenseSchema(): Promise<boolean> {
 }
 
 // Generate a cryptographic, clean format license code: e.g. PICA-VVIP-7981-AB3F
-export function generateCodeString(tier: string = 'VVIP'): string {
+export function generateCodeString(tier: string = 'VVIP', codePrefix?: string): string {
   const hexPart1 = randomBytes(2).toString('hex').toUpperCase(); // 4 chars
   const hexPart2 = randomBytes(2).toString('hex').toUpperCase(); // 4 chars
-  return `PICA-${tier}-${hexPart1}-${hexPart2}`;
+  const prefix = (codePrefix || tier || 'VVIP').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return `PICA-${prefix}-${hexPart1}-${hexPart2}`;
 }
 
 // Admin function: Create one or multiple license keys
@@ -116,16 +117,17 @@ export async function createLicenseKeys(params: {
   count?: number;
   notes?: string;
   maxDevices?: number;
+  codePrefix?: string;
 }): Promise<string[]> {
   await ensureLicenseSchema();
   const turso = getTursoClient();
   if (!turso) throw new Error('Database is not configured');
 
-  const { tier, durationDays, count = 1, notes, maxDevices = 1 } = params;
+  const { tier, durationDays, count = 1, notes, maxDevices = 1, codePrefix } = params;
   const createdCodes: string[] = [];
 
   for (let i = 0; i < count; i++) {
-    const code = generateCodeString(tier);
+    const code = generateCodeString(tier, codePrefix);
     await turso.execute({
       sql: `INSERT INTO license_keys (code, tier, duration_days, is_used, max_devices, notes)
             VALUES (?, ?, ?, 0, ?, ?)`,
@@ -219,6 +221,17 @@ export async function redeemLicenseKey(params: {
   const tier = (row.tier as 'PRO' | 'VVIP') || 'VVIP';
   const durationDays = Number(row.duration_days) || 30;
 
+  // Check if key is already expired
+  if (row.expires_at) {
+    const existingExpiry = new Date(row.expires_at as string);
+    if (existingExpiry.getTime() <= Date.now()) {
+      return {
+        success: false,
+        message: 'Masa aktif kode lisensi ini telah berakhir (expired).',
+      };
+    }
+  }
+
   // 2. Anti-reuse validation
   if (isUsed) {
     if (usedByDeviceId && usedByDeviceId !== cleanDeviceId) {
@@ -290,7 +303,9 @@ export async function redeemLicenseKey(params: {
 
   return {
     success: true,
-    message: `Selamat! Akses ${tier} berhasil aktif selama ${durationDays} hari.`,
+    message: durationDays === 1
+      ? `Selamat! Akses ${tier} All Produk berhasil aktif selama 24 jam.`
+      : `Selamat! Akses ${tier} berhasil aktif selama ${durationDays} hari.`,
     tier,
     expiresAt: expiresAtIso,
     durationDays,
@@ -556,6 +571,7 @@ export async function verifyEALicense(code: string): Promise<{
   message: string;
   tier?: string;
   code?: string;
+  expiresAt?: string;
 }> {
   await ensureLicenseSchema();
   const turso = getTursoClient();
@@ -585,11 +601,36 @@ export async function verifyEALicense(code: string): Promise<{
 
   const row = keyResult.rows[0];
   const tier = String(row.tier || 'EA_GOLD');
+  const durationDays = Number(row.duration_days) || 0;
+  let expiresAt = row.expires_at ? String(row.expires_at) : undefined;
+
+  if (expiresAt) {
+    const expTime = new Date(expiresAt).getTime();
+    if (Date.now() > expTime) {
+      return {
+        valid: false,
+        message: 'Masa aktif kode lisensi telah berakhir (expired). Silakan perpanjang akses Anda.',
+      };
+    }
+  } else if (durationDays > 0 && durationDays < 9999) {
+    // Start the finite duration timer (e.g., 24h bundle) on first direct verification
+    expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    try {
+      await turso.execute({
+        sql: `UPDATE license_keys
+              SET activated_at = COALESCE(activated_at, CURRENT_TIMESTAMP),
+                  expires_at = ?
+              WHERE UPPER(code) = ? AND expires_at IS NULL`,
+        args: [expiresAt, cleanCode],
+      });
+    } catch (_) {}
+  }
 
   return {
     valid: true,
     message: `Akses paket EA PICA Neural Gold (${tier}) berhasil terverifikasi!`,
     tier,
     code: cleanCode,
+    expiresAt,
   };
 }

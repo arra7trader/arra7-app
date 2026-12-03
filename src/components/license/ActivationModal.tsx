@@ -141,9 +141,24 @@ export default function ActivationModal() {
                 <span>Mode Administrator Aktif — Akses Penuh VVIP Seumur Hidup</span>
               </p>
             ) : tierExpiresAt && (isVvip || isPro) ? (
-              <p className="text-xs text-emerald-700 font-medium">
-                Aktif sampai: {new Date(tierExpiresAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} ({daysLeft} hari lagi)
-              </p>
+              (() => {
+                const msLeft = Math.max(0, new Date(tierExpiresAt).getTime() - Date.now());
+                const hoursLeft = Math.floor(msLeft / (60 * 60 * 1000));
+                const minsLeft = Math.floor((msLeft % (60 * 60 * 1000)) / (60 * 1000));
+                const isShortTerm = msLeft <= 48 * 60 * 60 * 1000;
+                return (
+                  <p className="text-xs text-emerald-700 font-medium">
+                    Aktif sampai:{' '}
+                    {new Date(tierExpiresAt).toLocaleString('id-ID', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      ...(isShortTerm ? { hour: '2-digit', minute: '2-digit' } : {}),
+                    })}{' '}
+                    ({isShortTerm ? `${hoursLeft} jam ${minsLeft} menit lagi` : `${daysLeft} hari lagi`})
+                  </p>
+                );
+              })()
             ) : (
               <p className="text-[11px] text-slate-500">
                 Fitur standar aktif tanpa login. Aktifkan kode untuk akses sinyal kuantitatif tak terbatas.
