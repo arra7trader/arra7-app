@@ -142,6 +142,13 @@ export default function ActivationModal() {
               </p>
             ) : tierExpiresAt && (isVvip || isPro) ? (
               (() => {
+                if (daysLeft > 3650) {
+                  return (
+                    <p className="text-xs text-emerald-700 font-semibold">
+                      Aktif: Lifetime (Selamanya)
+                    </p>
+                  );
+                }
                 const msLeft = Math.max(0, new Date(tierExpiresAt).getTime() - Date.now());
                 const hoursLeft = Math.floor(msLeft / (60 * 60 * 1000));
                 const minsLeft = Math.floor((msLeft % (60 * 60 * 1000)) / (60 * 1000));

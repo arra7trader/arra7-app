@@ -22,11 +22,11 @@ function PaymentCheckoutContent() {
         if (planId === 'ALL_BUNDLE_24H' || planId === 'all-bundle-24h') {
             return {
                 id: 'ALL_BUNDLE_24H',
-                name: 'Bundling All Produk Website (24 Jam Full Access)',
+                name: 'Bundling All Produk Lifetime (Promo 24 Jam)',
                 price: 99000,
                 priceFormatted: 'Rp 99.000',
-                description: '1 Kunci Lisensi membuka seluruh produk di website ARRA 7 / PICA selama 24 jam penuh.',
-                color: 'from-emerald-500 via-cyan-500 to-blue-600'
+                description: 'Penawaran terbatas 24 jam: 1 Kunci Lisensi membuka seluruh produk di website ARRA 7 / PICA untuk akses Lifetime selamanya.',
+                color: 'from-slate-700 via-slate-800 to-slate-900'
             };
         } else if (planId === 'ALL_ACCESS') {
             return {

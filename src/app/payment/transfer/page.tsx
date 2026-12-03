@@ -33,7 +33,7 @@ const PRICING_OPTIONS: Record<
         'lifetime': { durationLabel: 'Lifetime Sekali Bayar', price: 150000, priceDisplay: 'Rp 150.000', originalPrice: 'Rp 499.000', period: '/sekali bayar (+ ARRA GROK & Bonus Indikator TradingView)' },
     },
     ALL_BUNDLE_24H: {
-        '24hours': { durationLabel: '24 Jam Full Access (Semua Produk)', price: 99000, priceDisplay: 'Rp 99.000', originalPrice: 'Rp 1.999.000', period: '/ 24 jam nonstop (All Produk Website)' },
+        'lifetime': { durationLabel: 'Lifetime Selamanya (Promo 24 Jam)', price: 99000, priceDisplay: 'Rp 99.000', originalPrice: 'Rp 1.999.000', period: '/sekali bayar (Akses Lifetime Semua Produk)' },
     },
     ALL_ACCESS: {
         'lifetime': { durationLabel: 'Lifetime (Semua Produk)', price: 125000, priceDisplay: 'Rp 125.000', originalPrice: 'Rp 1.499.000', period: '/sekali bayar (Flash Sale Diperpanjang 2 Hari)' },
@@ -84,7 +84,7 @@ function TransferContent() {
             TELEBOT: 'TELEBOT',
             FIBO_KYOKO: 'Kursus Digital Fibo Kyoko',
             ARRA_CRONOS: 'ARRA Cronos AI Quant Engine + ARRA GROK Terminal + Bonus Indikator TradingView',
-            ALL_BUNDLE_24H: 'Bundling All Produk Website (24 Jam Full Access)',
+            ALL_BUNDLE_24H: 'Bundling All Produk Website — Akses Lifetime (Promo 24 Jam)',
             ALL_ACCESS: 'Semua Produk ARRA 7 (Lifetime All-Access Promo)',
             EA_PICA_GOLD: 'EA PICA Neural Gold M1 & M5 (Dual AI Scalper MT5)',
             INDICATOR_MAKER: 'PICA Quant Builder Bundle (Indicator Maker + EA Maker MT5)',
@@ -139,7 +139,7 @@ function TransferContent() {
         `Paket: ${plan.name} (${plan.durationLabel})`,
         `Nominal: ${plan.priceDisplay}`,
         requiresTelegramUsername ? `Username Telegram: @${normalizedTelegramUsername}` : null,
-        plan.id === 'ALL_BUNDLE_24H' ? '⚡ Paket Bundling All Produk 24 Jam (Rp 99.000): 1 Kunci Lisensi membuka seluruh produk di website (Neural Lab, Indicator Maker, EA Maker, EA PICA Neural Gold, ARRA Cronos & GROK, Crypto Hunter, Kursus Fibo Kyoko, HERMES Mentor, DOM ARRA, Analisa Market & Saham, Trade Doctor, & Bonus TELEBOT) selama 24 jam penuh.' : null,
+        plan.id === 'ALL_BUNDLE_24H' ? '💳 Paket Bundling All Produk Lifetime — Promo 24 Jam (Rp 99.000): 1 Kunci Lisensi membuka seluruh produk di website (Neural Lab, Indicator Maker, EA Maker, EA PICA Neural Gold, ARRA Cronos & GROK, Crypto Hunter, Kursus Fibo Kyoko, HERMES Mentor, DOM ARRA, Analisa Market & Saham, Trade Doctor, & Bonus TELEBOT) dengan akses LIFETIME SELAMANYA.' : null,
         plan.id === 'ALL_ACCESS' ? '★ Paket Promo Flash Sale 2 Hari: Akses Lifetime 4 Produk Inti Platform (PICA Neural Lab, Kursus Masterclass Fibo Kyoko + MT5/TradingView, DOM ARRA, dan Analisis Market)' : null,
         plan.id === 'TELEBOT' ? `Bonus member: akun PRO website 1 bulan + video eksklusif di ${telebotBonusPageUrl}` : null,
         plan.id === 'FIBO_KYOKO' ? 'Mohon kirimkan Kode Lisensi aktivasi Kursus Fibo Kyoko saya.' : null,
@@ -235,14 +235,14 @@ function TransferContent() {
                         <p className="text-sm text-[var(--text-muted)]">{plan.period}</p>
                     </div>
 
-                    {/* 24H All-Product Bundle Summary */}
+                    {/* Lifetime All-Product Bundle Summary (24H Promo) */}
                     {plan.id === 'ALL_BUNDLE_24H' && (
-                        <div className="bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-blue-500/10 border border-emerald-500/30 rounded-2xl p-4 mb-6 text-left">
-                            <p className="text-xs font-bold uppercase tracking-wider text-emerald-500 mb-2 flex items-center gap-1.5">
-                                <span>⚡</span> AKSES PENUH 24 JAM SEMUA PRODUK WEBSITE:
+                        <div className="bg-gradient-to-r from-slate-900/5 via-slate-500/5 to-emerald-500/10 border border-slate-300/60 rounded-2xl p-4 mb-6 text-left">
+                            <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-2 flex items-center gap-1.5">
+                                <span>💳</span> AKSES LIFETIME SELAMANYA SEMUA PRODUK (PROMO 24 JAM):
                             </p>
                             <ul className="text-xs text-[var(--text-secondary)] space-y-1.5">
-                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>PICA Neural Lab &amp; Analisa Market/Saham:</strong> Unlimited 24 jam</span></li>
+                                <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>PICA Neural Lab &amp; Analisa Market/Saham:</strong> Unlimited Selamanya</span></li>
                                 <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>Indicator Maker &amp; EA Maker MT5:</strong> 100 Modul PineScript &amp; .mq5 + Backtest</span></li>
                                 <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>EA PICA Neural Gold M1 &amp; M5:</strong> Download .ex5, ONNX &amp; 4 Preset .set</span></li>
                                 <li className="flex items-start gap-1.5"><span className="text-emerald-500 font-bold shrink-0">✓</span><span><strong>ARRA Cronos, ARRA GROK &amp; Crypto Hunter:</strong> Multi-market &amp; token scanner</span></li>
